@@ -3,23 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0d1f17">
+<meta name="theme-color" content="#0a0a0c">
 <title>Tempo — Golf Swing Trainer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0d1f17;
-    --bg-raised: #14291f;
-    --bg-control: #1a3328;
-    --line: #2a4536;
-    --ink: #f2ede2;
-    --ink-dim: #9db3a6;
-    --ink-faint: #5f7a6c;
+    --bg: #0a0a0c;
+    --bg-sheet: #131316;
+    --bg-control: #1d1d22;
+    --line: #2a2a30;
+    --ink: #edeae3;
+    --ink-dim: #8a877f;
+    --ink-faint: #4d4b46;
     --accent: #e8b54d;
+    --accent-soft: rgba(232, 181, 77, 0.16);
     --accent-ink: #1c1505;
-    --radius: 14px;
+    --radius: 16px;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { height: 100%; }
@@ -32,73 +33,137 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: max(env(safe-area-inset-top), 20px) 20px max(env(safe-area-inset-bottom), 24px);
+    padding: max(env(safe-area-inset-top), 18px) 22px max(env(safe-area-inset-bottom), 14px);
     user-select: none;
     -webkit-user-select: none;
+    overflow-x: hidden;
+  }
+  /* faint warm glow behind the orb */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 32%;
+    left: 50%;
+    width: 130vw;
+    height: 130vw;
+    max-width: 620px;
+    max-height: 620px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(232,181,77,0.055) 0%, rgba(232,181,77,0) 60%);
+    pointer-events: none;
   }
   main {
     width: 100%;
     max-width: 420px;
     display: flex;
     flex-direction: column;
-    gap: 22px;
     flex: 1;
+    position: relative;
   }
 
-  /* ---------- header ---------- */
-  header { text-align: center; padding-top: 6px; }
-  header h1 {
-    font-family: 'Fraunces', serif;
+  /* ---------- top bar ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .wordmark {
+    font-size: 14px;
     font-weight: 600;
-    font-size: 26px;
-    letter-spacing: 0.5px;
-  }
-  header h1 .accent { color: var(--accent); }
-  header p {
+    letter-spacing: 5px;
     color: var(--ink-dim);
-    font-size: 13.5px;
-    margin-top: 3px;
-    letter-spacing: 0.3px;
   }
+  .wordmark b { color: var(--accent); font-weight: 600; }
+  .tempo-pill {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    font-family: 'Outfit', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.5px;
+    padding: 8px 14px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .tempo-pill .caret { color: var(--ink-faint); font-size: 12px; margin-left: 3px; }
+  .tempo-pill:active { background: var(--bg-control); }
 
-  /* ---------- beat circle ---------- */
+  /* ---------- stage / orb ---------- */
   .stage {
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
-    padding: 8px 0 2px;
+    justify-content: center;
+    gap: clamp(24px, 6vh, 48px);
+    padding: 10px 0;
   }
   .ring-wrap {
     position: relative;
-    width: min(62vw, 230px);
-    height: min(62vw, 230px);
+    width: min(78vw, 340px);
+    height: min(78vw, 340px);
   }
-  .ring {
+  /* idle breathing */
+  .ring-wrap::after {
+    content: '';
+    position: absolute;
+    inset: 10%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232,181,77,0.07) 0%, rgba(232,181,77,0) 70%);
+    animation: breathe 5s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .ring-wrap.live::after { animation: none; opacity: 0; }
+  @keyframes breathe {
+    0%, 100% { transform: scale(0.92); opacity: 0.6; }
+    50%      { transform: scale(1.06); opacity: 1; }
+  }
+  .ring-svg {
     position: absolute;
     inset: 0;
-    border-radius: 50%;
-    border: 2px solid var(--line);
-    transition: border-color 0.3s;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
   }
-  .ring-wrap.live .ring { border-color: var(--ink-faint); }
+  .ring-track {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1.5;
+    transition: stroke 0.4s;
+  }
+  .ring-wrap.live .ring-track { stroke: #36363d; }
+  .ring-arc {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .comet {
+    fill: var(--accent);
+    filter: drop-shadow(0 0 6px rgba(232,181,77,0.9));
+  }
+  .ring-wrap.glow .ring-track {
+    stroke: var(--accent);
+    transition: none;
+  }
   .pulse {
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(232,181,77,0.28) 0%, rgba(232,181,77,0) 70%);
+    background: radial-gradient(circle, rgba(232,181,77,0.30) 0%, rgba(232,181,77,0) 70%);
     opacity: 0;
     transform: scale(0.7);
   }
-  .pulse.fire {
-    animation: pulse 0.45s ease-out;
-  }
+  .pulse.fire { animation: pulse 0.5s ease-out; }
   .pulse.soft {
-    background: radial-gradient(circle, rgba(157,179,166,0.18) 0%, rgba(157,179,166,0) 70%);
+    background: radial-gradient(circle, rgba(237,234,227,0.10) 0%, rgba(237,234,227,0) 70%);
   }
   @keyframes pulse {
     0%   { opacity: 1; transform: scale(0.65); }
-    100% { opacity: 0; transform: scale(1.18); }
+    100% { opacity: 0; transform: scale(1.15); }
   }
   .ring-inner {
     position: absolute;
@@ -107,76 +172,126 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 10px;
   }
   .phase {
-    font-family: 'Fraunces', serif;
-    font-size: 30px;
-    font-weight: 600;
-    letter-spacing: 0.5px;
+    font-size: 34px;
+    font-weight: 300;
+    letter-spacing: 1px;
     transition: opacity 0.15s;
   }
   .phase.flash { color: var(--accent); }
   .tempo-readout {
-    font-size: 13px;
+    font-size: 12px;
+    font-weight: 500;
     color: var(--ink-dim);
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.4px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
   }
-
-  /* dots showing beats of current swing */
-  .dots { display: flex; gap: 10px; height: 10px; }
-  .dot {
-    width: 10px; height: 10px;
-    border-radius: 50%;
-    background: var(--line);
-    transition: background 0.12s, transform 0.12s;
-  }
-  .dot.hit { background: var(--accent); transform: scale(1.25); }
 
   /* ---------- start button ---------- */
   .start-btn {
     width: 100%;
-    padding: 17px;
+    max-width: 340px;
+    align-self: center;
+    padding: 18px;
     font-family: 'Outfit', sans-serif;
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 700;
-    letter-spacing: 1.5px;
+    letter-spacing: 4px;
     text-transform: uppercase;
-    border: none;
-    border-radius: var(--radius);
+    border: 1px solid transparent;
+    border-radius: 100px;
     background: var(--accent);
     color: var(--accent-ink);
     cursor: pointer;
-    transition: transform 0.08s, background 0.2s, color 0.2s;
+    transition: transform 0.08s, background 0.2s, color 0.2s, border-color 0.2s;
   }
-  .start-btn:active { transform: scale(0.98); }
+  .start-btn:active { transform: scale(0.97); }
   .start-btn.running {
-    background: var(--bg-control);
-    color: var(--ink);
-    box-shadow: inset 0 0 0 1.5px var(--line);
+    background: transparent;
+    color: var(--ink-dim);
+    border-color: var(--line);
   }
   .start-btn:focus-visible,
+  .tempo-pill:focus-visible,
+  .grabber:focus-visible,
   .seg button:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 
-  /* ---------- settings ---------- */
-  .settings { display: flex; flex-direction: column; gap: 16px; }
+  /* ---------- grabber ---------- */
+  .grabber {
+    border: none;
+    background: transparent;
+    padding: 14px 40px 6px;
+    cursor: pointer;
+    align-self: center;
+  }
+  .grabber::before {
+    content: '';
+    display: block;
+    width: 42px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+    transition: background 0.2s;
+  }
+  .grabber:active::before { background: var(--ink-faint); }
+
+  /* ---------- settings sheet ---------- */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    z-index: 10;
+  }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    margin: 0 auto;
+    max-width: 480px;
+    max-height: 86dvh;
+    overflow-y: auto;
+    background: var(--bg-sheet);
+    border: 1px solid var(--line);
+    border-bottom: none;
+    border-radius: 22px 22px 0 0;
+    padding: 4px 22px max(env(safe-area-inset-bottom), 22px);
+    transform: translateY(102%);
+    transition: transform 0.32s cubic-bezier(0.32, 0.72, 0.18, 1);
+    z-index: 11;
+  }
+  .sheet.open { transform: translateY(0); }
+  .sheet .grabber { display: block; margin: 0 auto 8px; }
+  .sheet h2 {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    text-align: center;
+    margin-bottom: 18px;
+  }
+  .settings { display: flex; flex-direction: column; gap: 18px; }
   .field label {
     display: block;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 1.4px;
-    color: var(--ink-faint);
-    margin-bottom: 7px;
+    letter-spacing: 2px;
+    color: var(--ink-dim);
+    margin-bottom: 8px;
   }
   .seg {
     display: flex;
-    background: var(--bg-raised);
-    border: 1px solid var(--line);
+    background: var(--bg-control);
     border-radius: var(--radius);
     padding: 4px;
     gap: 4px;
@@ -187,12 +302,12 @@
     flex: 1;
     padding: 11px 4px;
     border: none;
-    border-radius: 10px;
+    border-radius: 12px;
     background: transparent;
     color: var(--ink-dim);
     font-family: 'Outfit', sans-serif;
-    font-size: 14.5px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 500;
     cursor: pointer;
     transition: background 0.15s, color 0.15s;
     line-height: 1.25;
@@ -200,48 +315,65 @@
   .seg button .sub {
     display: block;
     font-size: 10.5px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--ink-faint);
     margin-top: 1px;
     font-variant-numeric: tabular-nums;
   }
   .seg button[aria-pressed="true"] {
-    background: var(--bg-control);
-    color: var(--ink);
-    box-shadow: inset 0 0 0 1.5px var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
   }
   .seg button[aria-pressed="true"] .sub { color: var(--ink-dim); }
 
-  footer {
-    margin-top: auto;
-    padding-top: 18px;
+  .sheet-foot {
+    margin-top: 22px;
     text-align: center;
     font-size: 12px;
     color: var(--ink-faint);
-    line-height: 1.5;
+    line-height: 1.6;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ring-wrap::after { animation: none; }
+    .pulse.fire { animation: none; }
+    .sheet, .backdrop { transition: none; }
   }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1>Swing <span class="accent">Tempo</span></h1>
-    <p>Groove the 3:1 tour rhythm</p>
-  </header>
+  <div class="topbar">
+    <div class="wordmark">TEM<b>PO</b></div>
+    <button class="tempo-pill" id="tempoPill" aria-haspopup="dialog" aria-expanded="false">
+      <span id="pillText">24/8</span><span class="caret">▾</span>
+    </button>
+  </div>
 
   <section class="stage" aria-live="polite">
     <div class="ring-wrap" id="ringWrap">
       <div class="pulse" id="pulse"></div>
-      <div class="ring"></div>
+      <svg class="ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="ring-track" cx="50" cy="50" r="48"></circle>
+        <circle class="ring-arc" id="arc" cx="50" cy="50" r="48"
+                stroke-dasharray="301.6" stroke-dashoffset="301.6"></circle>
+        <circle class="comet" id="comet" r="2.6" cx="50" cy="2" opacity="0"></circle>
+      </svg>
       <div class="ring-inner">
         <div class="phase" id="phase">Ready</div>
         <div class="tempo-readout" id="readout"></div>
-        <div class="dots" id="dots"></div>
       </div>
     </div>
     <button class="start-btn" id="startBtn">Start</button>
   </section>
 
+  <button class="grabber" id="openGrabber" aria-label="Open settings"></button>
+</main>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Settings" aria-hidden="true">
+  <button class="grabber" id="closeGrabber" aria-label="Close settings"></button>
+  <h2>Settings</h2>
   <section class="settings">
     <div class="field">
       <label id="lbl-mode">Shot type</label>
@@ -293,12 +425,8 @@
       </div>
     </div>
   </section>
-
-  <footer>
-    Tempos use the 3:1 backswing-to-downswing ratio measured in tour players.<br>
-    Lower numbers = faster swing. Most tour pros fit 21/7 or 24/8.
-  </footer>
-</main>
+  <div class="sheet-foot" id="sheetFoot"></div>
+</div>
 
 <script>
 (() => {
@@ -318,7 +446,6 @@
       ],
       defaultIdx: 2, // 24/8
       footer: 'Full swing tempos use the 3:1 backswing-to-downswing ratio measured in tour players.<br>Lower numbers = faster swing. Most tour pros fit 21/7 or 24/8.',
-      subtitle: 'Groove the 3:1 tour rhythm',
     },
     chip: {
       tempos: [
@@ -329,7 +456,6 @@
       ],
       defaultIdx: 2, // 18/9
       footer: 'Chips and pitches use a slower 2:1 ratio — a pendulum-like rhythm tour players share around the greens.<br>Try 18/9 first, then adjust to the stroke length.',
-      subtitle: 'Groove the 2:1 short-game rhythm',
     },
   };
 
@@ -375,7 +501,40 @@
   const readoutEl = $('readout');
   const pulseEl = $('pulse');
   const ringWrap = $('ringWrap');
-  const dotsEl = $('dots');
+  const arcEl = $('arc');
+  const cometEl = $('comet');
+  const pillText = $('pillText');
+  const tempoPill = $('tempoPill');
+  const sheet = $('sheet');
+  const backdrop = $('backdrop');
+
+  const ARC_C = 301.6; // 2 * PI * r(48), matches stroke-dasharray
+
+  // ---------- settings sheet ----------
+  // Opening the sheet pauses a running session; closing it resumes.
+  let resumeOnClose = false;
+  function setSheet(open) {
+    const wasOpen = sheet.classList.contains('open');
+    if (open === wasOpen) return;
+    sheet.classList.toggle('open', open);
+    backdrop.classList.toggle('open', open);
+    sheet.setAttribute('aria-hidden', String(!open));
+    tempoPill.setAttribute('aria-expanded', String(open));
+    if (open) {
+      resumeOnClose = state.running;
+      if (state.running) stop();
+    } else if (resumeOnClose) {
+      resumeOnClose = false;
+      start();
+    }
+  }
+  tempoPill.addEventListener('click', () => setSheet(true));
+  $('openGrabber').addEventListener('click', () => setSheet(true));
+  $('closeGrabber').addEventListener('click', () => setSheet(false));
+  backdrop.addEventListener('click', () => setSheet(false));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') setSheet(false);
+  });
 
   // Build tempo segment buttons for the current mode
   const tempoSeg = $('tempoSeg');
@@ -406,13 +565,12 @@
   function applyMode() {
     buildTempoButtons();
     updateReadout();
-    document.querySelector('header p').textContent = MODES[state.mode].subtitle;
-    document.querySelector('footer').innerHTML = MODES[state.mode].footer;
+    $('sheetFoot').innerHTML = MODES[state.mode].footer;
   }
 
   wireSeg($('modeSeg'), v => { state.mode = v; applyMode(); if (state.running) restart(); });
   wireSeg(tempoSeg, v => { state.tempoIdx[state.mode] = +v; updateReadout(); if (state.running) restart(); });
-  wireSeg($('toneSeg'), v => { state.tones = +v; buildDots(); if (state.running) restart(); });
+  wireSeg($('toneSeg'), v => { state.tones = +v; if (state.running) restart(); });
   wireSeg($('soundSeg'), v => {
     state.sound = v;
     ensureCtx();
@@ -427,24 +585,16 @@
   setSeg($('leadSeg'), state.leadIn);
   setSeg($('restSeg'), state.rest);
 
-  function buildDots() {
-    dotsEl.innerHTML = '';
-    for (let i = 0; i < state.tones; i++) {
-      const d = document.createElement('div');
-      d.className = 'dot';
-      dotsEl.appendChild(d);
-    }
-  }
-  buildDots();
-
   function tempoSecs() {
     const t = MODES[state.mode].tempos[state.tempoIdx[state.mode]];
     return { back: t.bs / FPS, down: t.ds / FPS };
   }
 
   function updateReadout() {
+    const t = MODES[state.mode].tempos[state.tempoIdx[state.mode]];
     const { back, down } = tempoSecs();
-    readoutEl.textContent = `${back.toFixed(2)}s back · ${down.toFixed(2)}s down`;
+    readoutEl.textContent = `${back.toFixed(2)}s · ${down.toFixed(2)}s`;
+    pillText.textContent = `${t.bs}/${t.ds}`;
   }
   applyMode();
 
@@ -606,13 +756,14 @@
   let timerId = null;
   let nextSwingStart = 0;
   let visualQueue = [];
+  let swingTimeline = []; // arc segments: {takeaway, top, impact, back, down}
   let rafId = null;
 
   function swingBeats() {
     const { back, down } = tempoSecs();
-    const beats = [{ off: 0, label: 'Takeaway', impact: false, dot: 0 }];
-    if (state.tones === 3) beats.push({ off: back, label: 'Top', impact: false, dot: 1 });
-    beats.push({ off: back + down, label: 'Impact', impact: true, dot: state.tones - 1 });
+    const beats = [{ off: 0, label: 'Takeaway', impact: false }];
+    if (state.tones === 3) beats.push({ off: back, label: 'Top', impact: false });
+    beats.push({ off: back + down, label: 'Impact', impact: true });
     return beats;
   }
 
@@ -631,39 +782,67 @@
       for (const b of swingBeats()) {
         const t = nextSwingStart + leadOffset + b.off;
         playTone(state.sound, t, b.impact ? 'impact' : 'beat');
-        visualQueue.push({ time: t, label: b.label, dot: b.dot });
+        visualQueue.push({ time: t, label: b.label, impact: b.impact });
       }
+      const takeaway = nextSwingStart + leadOffset;
+      swingTimeline.push({ takeaway, top: takeaway + back, impact: takeaway + back + down, back, down });
       // reset visuals shortly after impact, during the rest
-      visualQueue.push({ time: nextSwingStart + leadOffset + back + down + 0.9, label: 'Set up…', dot: -1 });
+      visualQueue.push({ time: takeaway + back + down + 0.9, label: 'Set up…', reset: true });
       nextSwingStart += leadOffset + back + down + state.rest;
     }
+  }
+
+  // Arc progress at audio-clock time `now`: 0→1 across the backswing,
+  // 1→0 across the downswing, 0 otherwise. Set per frame (no CSS
+  // transition) so the sweep stays locked to the audio clock.
+  function arcProgress(now) {
+    while (swingTimeline.length && now > swingTimeline[0].impact + 0.03) swingTimeline.shift();
+    const s = swingTimeline[0];
+    if (!s || now < s.takeaway) return 0;
+    if (now < s.top) return (now - s.takeaway) / s.back;
+    return Math.max(0, 1 - (now - s.top) / s.down);
+  }
+
+  function renderArc(p) {
+    arcEl.style.strokeDashoffset = ARC_C * (1 - p);
+    if (p > 0.004) {
+      const a = p * 2 * Math.PI; // clockwise from 12 o'clock
+      cometEl.setAttribute('cx', (50 + 48 * Math.sin(a)).toFixed(2));
+      cometEl.setAttribute('cy', (50 - 48 * Math.cos(a)).toFixed(2));
+      cometEl.setAttribute('opacity', '1');
+      // comet lives in the rotated SVG; counter-rotate its coords
+      cometEl.setAttribute('transform', 'rotate(90 50 50)');
+    } else {
+      cometEl.setAttribute('opacity', '0');
+    }
+  }
+
+  function firePulse(soft) {
+    pulseEl.classList.toggle('soft', soft);
+    pulseEl.classList.remove('fire');
+    void pulseEl.offsetWidth; // restart animation
+    pulseEl.classList.add('fire');
   }
 
   function drawLoop() {
     if (!state.running) return;
     const now = audioCtx.currentTime;
+    renderArc(arcProgress(now));
     while (visualQueue.length && visualQueue[0].time <= now + 0.005) {
       const v = visualQueue.shift();
       phaseEl.textContent = v.label;
-      const dots = dotsEl.children;
       if (v.lead) {
-        [...dots].forEach(d => d.classList.remove('hit'));
         phaseEl.classList.remove('flash');
-        pulseEl.classList.add('soft');
-        pulseEl.classList.remove('fire');
-        void pulseEl.offsetWidth; // restart animation
-        pulseEl.classList.add('fire');
-      } else if (v.dot === -1) {
-        [...dots].forEach(d => d.classList.remove('hit'));
+        firePulse(true);
+      } else if (v.reset) {
         phaseEl.classList.remove('flash');
       } else {
-        if (v.dot === 0) [...dots].forEach(d => d.classList.remove('hit'));
-        if (dots[v.dot]) dots[v.dot].classList.add('hit');
         phaseEl.classList.add('flash');
-        pulseEl.classList.remove('soft');
-        pulseEl.classList.remove('fire');
-        void pulseEl.offsetWidth; // restart animation
-        pulseEl.classList.add('fire');
+        firePulse(false);
+        if (v.impact) {
+          ringWrap.classList.add('glow');
+          setTimeout(() => ringWrap.classList.remove('glow'), 180);
+        }
       }
     }
     rafId = requestAnimationFrame(drawLoop);
@@ -677,6 +856,7 @@
     ringWrap.classList.add('live');
     phaseEl.textContent = 'Set up…';
     visualQueue = [];
+    swingTimeline = [];
     nextSwingStart = audioCtx.currentTime + 1.2; // settle time before first cue
     timerId = setInterval(scheduler, LOOKAHEAD_MS);
     scheduler();
@@ -688,13 +868,15 @@
     startBtn.textContent = 'Start';
     startBtn.classList.remove('running');
     ringWrap.classList.remove('live');
+    ringWrap.classList.remove('glow');
     phaseEl.textContent = 'Ready';
     phaseEl.classList.remove('flash');
-    [...dotsEl.children].forEach(d => d.classList.remove('hit'));
     clearInterval(timerId);
     timerId = null;
     cancelAnimationFrame(rafId);
     visualQueue = [];
+    swingTimeline = [];
+    renderArc(0);
   }
 
   function restart() { stop(); start(); }
