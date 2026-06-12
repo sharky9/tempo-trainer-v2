@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0d1f17">
+<title>Tempo — Golf Swing Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1f17;
+    --bg-raised: #14291f;
+    --bg-control: #1a3328;
+    --line: #2a4536;
+    --ink: #f2ede2;
+    --ink-dim: #9db3a6;
+    --ink-faint: #5f7a6c;
+    --accent: #e8b54d;
+    --accent-ink: #1c1505;
+    --radius: 14px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { height: 100%; }
+  body {
+    min-height: 100%;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Outfit', system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: max(env(safe-area-inset-top), 20px) 20px max(env(safe-area-inset-bottom), 24px);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  main {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    flex: 1;
+  }
+
+  /* ---------- header ---------- */
+  header { text-align: center; padding-top: 6px; }
+  header h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 26px;
+    letter-spacing: 0.5px;
+  }
+  header h1 .accent { color: var(--accent); }
+  header p {
+    color: var(--ink-dim);
+    font-size: 13.5px;
+    margin-top: 3px;
+    letter-spacing: 0.3px;
+  }
+
+  /* ---------- beat circle ---------- */
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 0 2px;
+  }
+  .ring-wrap {
+    position: relative;
+    width: min(62vw, 230px);
+    height: min(62vw, 230px);
+  }
+  .ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--line);
+    transition: border-color 0.3s;
+  }
+  .ring-wrap.live .ring { border-color: var(--ink-faint); }
+  .pulse {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232,181,77,0.28) 0%, rgba(232,181,77,0) 70%);
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  .pulse.fire {
+    animation: pulse 0.45s ease-out;
+  }
+  .pulse.soft {
+    background: radial-gradient(circle, rgba(157,179,166,0.18) 0%, rgba(157,179,166,0) 70%);
+  }
+  @keyframes pulse {
+    0%   { opacity: 1; transform: scale(0.65); }
+    100% { opacity: 0; transform: scale(1.18); }
+  }
+  .ring-inner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .phase {
+    font-family: 'Fraunces', serif;
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    transition: opacity 0.15s;
+  }
+  .phase.flash { color: var(--accent); }
+  .tempo-readout {
+    font-size: 13px;
+    color: var(--ink-dim);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.4px;
+  }
+
+  /* dots showing beats of current swing */
+  .dots { display: flex; gap: 10px; height: 10px; }
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--line);
+    transition: background 0.12s, transform 0.12s;
+  }
+  .dot.hit { background: var(--accent); transform: scale(1.25); }
+
+  /* ---------- start button ---------- */
+  .start-btn {
+    width: 100%;
+    padding: 17px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--accent-ink);
+    cursor: pointer;
+    transition: transform 0.08s, background 0.2s, color 0.2s;
+  }
+  .start-btn:active { transform: scale(0.98); }
+  .start-btn.running {
+    background: var(--bg-control);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--line);
+  }
+  .start-btn:focus-visible,
+  .seg button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ---------- settings ---------- */
+  .settings { display: flex; flex-direction: column; gap: 16px; }
+  .field label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: var(--ink-faint);
+    margin-bottom: 7px;
+  }
+  .seg {
+    display: flex;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 4px;
+    gap: 4px;
+  }
+  .seg.wrap { flex-wrap: wrap; }
+  .seg.wrap button { flex: 1 1 30%; }
+  .seg button {
+    flex: 1;
+    padding: 11px 4px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink-dim);
+    font-family: 'Outfit', sans-serif;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    line-height: 1.25;
+  }
+  .seg button .sub {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--ink-faint);
+    margin-top: 1px;
+    font-variant-numeric: tabular-nums;
+  }
+  .seg button[aria-pressed="true"] {
+    background: var(--bg-control);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+  .seg button[aria-pressed="true"] .sub { color: var(--ink-dim); }
+
+  footer {
+    margin-top: auto;
+    padding-top: 18px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--ink-faint);
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Swing <span class="accent">Tempo</span></h1>
+    <p>Groove the 3:1 tour rhythm</p>
+  </header>
+
+  <section class="stage" aria-live="polite">
+    <div class="ring-wrap" id="ringWrap">
+      <div class="pulse" id="pulse"></div>
+      <div class="ring"></div>
+      <div class="ring-inner">
+        <div class="phase" id="phase">Ready</div>
+        <div class="tempo-readout" id="readout"></div>
+        <div class="dots" id="dots"></div>
+      </div>
+    </div>
+    <button class="start-btn" id="startBtn">Start</button>
+  </section>
+
+  <section class="settings">
+    <div class="field">
+      <label id="lbl-mode">Shot type</label>
+      <div class="seg" role="group" aria-labelledby="lbl-mode" id="modeSeg">
+        <button data-val="full" aria-pressed="true">Full swing<span class="sub">3:1 ratio</span></button>
+        <button data-val="chip" aria-pressed="false">Chipping<span class="sub">2:1 ratio</span></button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label id="lbl-tempo">Tempo</label>
+      <div class="seg" role="group" aria-labelledby="lbl-tempo" id="tempoSeg"></div>
+    </div>
+
+    <div class="field">
+      <label id="lbl-tones">Tones per swing</label>
+      <div class="seg" role="group" aria-labelledby="lbl-tones" id="toneSeg">
+        <button data-val="3" aria-pressed="true">3 tones<span class="sub">Start · Top · Impact</span></button>
+        <button data-val="2" aria-pressed="false">2 tones<span class="sub">Start · Impact</span></button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label id="lbl-lead">Lead-in count</label>
+      <div class="seg" role="group" aria-labelledby="lbl-lead" id="leadSeg">
+        <button data-val="0" aria-pressed="false">Off</button>
+        <button data-val="2" aria-pressed="true">2 beats</button>
+        <button data-val="4" aria-pressed="false">4 beats</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label id="lbl-sound">Sound</label>
+      <div class="seg wrap" role="group" aria-labelledby="lbl-sound" id="soundSeg">
+        <button data-val="woodblock" aria-pressed="true">Woodblock</button>
+        <button data-val="click" aria-pressed="false">Click</button>
+        <button data-val="beep" aria-pressed="false">Beep</button>
+        <button data-val="marimba" aria-pressed="false">Marimba</button>
+        <button data-val="bell" aria-pressed="false">Bell</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label id="lbl-rest">Rest between swings</label>
+      <div class="seg" role="group" aria-labelledby="lbl-rest" id="restSeg">
+        <button data-val="2" aria-pressed="false">2s</button>
+        <button data-val="3" aria-pressed="true">3s</button>
+        <button data-val="5" aria-pressed="false">5s</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Tempos use the 3:1 backswing-to-downswing ratio measured in tour players.<br>
+    Lower numbers = faster swing. Most tour pros fit 21/7 or 24/8.
+  </footer>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // Tour Tempo frame counts at 30 fps -> seconds
+  // Full swing: 3:1 backswing-to-downswing. Chipping/short game: 2:1.
+  const FPS = 30;
+  const MODES = {
+    full: {
+      tempos: [
+        { bs: 18, ds: 6 },
+        { bs: 21, ds: 7 },
+        { bs: 24, ds: 8 },
+        { bs: 27, ds: 9 },
+        { bs: 30, ds: 10 },
+      ],
+      defaultIdx: 2, // 24/8
+      footer: 'Full swing tempos use the 3:1 backswing-to-downswing ratio measured in tour players.<br>Lower numbers = faster swing. Most tour pros fit 21/7 or 24/8.',
+      subtitle: 'Groove the 3:1 tour rhythm',
+    },
+    chip: {
+      tempos: [
+        { bs: 14, ds: 7 },
+        { bs: 16, ds: 8 },
+        { bs: 18, ds: 9 },
+        { bs: 20, ds: 10 },
+      ],
+      defaultIdx: 2, // 18/9
+      footer: 'Chips and pitches use a slower 2:1 ratio — a pendulum-like rhythm tour players share around the greens.<br>Try 18/9 first, then adjust to the stroke length.',
+      subtitle: 'Groove the 2:1 short-game rhythm',
+    },
+  };
+
+  const SOUNDS = ['woodblock', 'click', 'beep', 'marimba', 'bell'];
+
+  const state = {
+    mode: 'full',
+    tempoIdx: { full: MODES.full.defaultIdx, chip: MODES.chip.defaultIdx },
+    tones: 3,
+    sound: 'woodblock',
+    leadIn: 2,
+    rest: 3,
+    running: false,
+  };
+
+  // ---------- persistence ----------
+  try {
+    const saved = JSON.parse(localStorage.getItem('swingTempo') || '{}');
+    if (saved.mode === 'full' || saved.mode === 'chip') state.mode = saved.mode;
+    for (const m of ['full', 'chip']) {
+      const idx = saved.tempoIdx && saved.tempoIdx[m];
+      if (Number.isInteger(idx) && MODES[m].tempos[idx]) state.tempoIdx[m] = idx;
+    }
+    if (saved.tones === 2 || saved.tones === 3) state.tones = saved.tones;
+    if (SOUNDS.includes(saved.sound)) state.sound = saved.sound;
+    if ([0, 2, 4].includes(saved.leadIn)) state.leadIn = saved.leadIn;
+    if ([2, 3, 5].includes(saved.rest)) state.rest = saved.rest;
+  } catch (e) { /* ignore */ }
+
+  function persist() {
+    try {
+      localStorage.setItem('swingTempo', JSON.stringify({
+        mode: state.mode, tempoIdx: state.tempoIdx,
+        tones: state.tones, sound: state.sound, leadIn: state.leadIn, rest: state.rest,
+      }));
+    } catch (e) { /* ignore */ }
+  }
+
+  // ---------- DOM ----------
+  const $ = id => document.getElementById(id);
+  const startBtn = $('startBtn');
+  const phaseEl = $('phase');
+  const readoutEl = $('readout');
+  const pulseEl = $('pulse');
+  const ringWrap = $('ringWrap');
+  const dotsEl = $('dots');
+
+  // Build tempo segment buttons for the current mode
+  const tempoSeg = $('tempoSeg');
+  function buildTempoButtons() {
+    tempoSeg.innerHTML = '';
+    MODES[state.mode].tempos.forEach((t, i) => {
+      const b = document.createElement('button');
+      b.dataset.val = i;
+      b.innerHTML = `${t.bs}/${t.ds}<span class="sub">${(t.bs / FPS).toFixed(2)}s</span>`;
+      tempoSeg.appendChild(b);
+    });
+    setSeg(tempoSeg, state.tempoIdx[state.mode]);
+  }
+
+  function wireSeg(segEl, onPick) {
+    segEl.addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      [...segEl.children].forEach(c => c.setAttribute('aria-pressed', c === btn));
+      onPick(btn.dataset.val);
+      persist();
+    });
+  }
+  function setSeg(segEl, val) {
+    [...segEl.children].forEach(c => c.setAttribute('aria-pressed', String(c.dataset.val) === String(val)));
+  }
+
+  function applyMode() {
+    buildTempoButtons();
+    updateReadout();
+    document.querySelector('header p').textContent = MODES[state.mode].subtitle;
+    document.querySelector('footer').innerHTML = MODES[state.mode].footer;
+  }
+
+  wireSeg($('modeSeg'), v => { state.mode = v; applyMode(); if (state.running) restart(); });
+  wireSeg(tempoSeg, v => { state.tempoIdx[state.mode] = +v; updateReadout(); if (state.running) restart(); });
+  wireSeg($('toneSeg'), v => { state.tones = +v; buildDots(); if (state.running) restart(); });
+  wireSeg($('soundSeg'), v => {
+    state.sound = v;
+    ensureCtx();
+    playTone(v, audioCtx.currentTime + 0.02, 'beat'); // preview
+  });
+  wireSeg($('leadSeg'), v => { state.leadIn = +v; if (state.running) restart(); });
+  wireSeg($('restSeg'), v => { state.rest = +v; if (state.running) restart(); });
+
+  setSeg($('modeSeg'), state.mode);
+  setSeg($('toneSeg'), state.tones);
+  setSeg($('soundSeg'), state.sound);
+  setSeg($('leadSeg'), state.leadIn);
+  setSeg($('restSeg'), state.rest);
+
+  function buildDots() {
+    dotsEl.innerHTML = '';
+    for (let i = 0; i < state.tones; i++) {
+      const d = document.createElement('div');
+      d.className = 'dot';
+      dotsEl.appendChild(d);
+    }
+  }
+  buildDots();
+
+  function tempoSecs() {
+    const t = MODES[state.mode].tempos[state.tempoIdx[state.mode]];
+    return { back: t.bs / FPS, down: t.ds / FPS };
+  }
+
+  function updateReadout() {
+    const { back, down } = tempoSecs();
+    readoutEl.textContent = `${back.toFixed(2)}s back · ${down.toFixed(2)}s down`;
+  }
+  applyMode();
+
+  // ---------- audio ----------
+  let audioCtx = null;
+
+  function ensureCtx() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  let noiseBuf = null;
+  function getNoiseBuf(ctx) {
+    if (!noiseBuf) {
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.05, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return noiseBuf;
+  }
+
+  // role: 'lead' (soft, low count-in), 'beat' (takeaway/top), 'impact' (accented)
+  function playTone(kind, when, role) {
+    const ctx = audioCtx;
+    if (!ctx) return;
+    const impact = role === 'impact';
+    const lead = role === 'lead';
+    const out = ctx.createGain();
+    out.gain.value = lead ? 0.8 : 1;
+    out.connect(ctx.destination);
+
+    if (lead) {
+      // Dedicated count-in voice: a muted "tock", unmistakably different from
+      // every trigger sound. Pitched ~500Hz because phone speakers can't
+      // project much below ~400Hz — needs to carry outdoors at the range.
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, when);
+      osc.frequency.exponentialRampToValueAtTime(330, when + 0.05);
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.exponentialRampToValueAtTime(0.85, when + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.12);
+      osc.connect(gain).connect(out);
+      osc.start(when); osc.stop(when + 0.14);
+      // Octave partial for presence on small speakers
+      const h = ctx.createOscillator();
+      const hg = ctx.createGain();
+      h.type = 'sine';
+      h.frequency.setValueAtTime(1040, when);
+      h.frequency.exponentialRampToValueAtTime(660, when + 0.05);
+      hg.gain.setValueAtTime(0.0001, when);
+      hg.gain.exponentialRampToValueAtTime(0.22, when + 0.004);
+      hg.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
+      h.connect(hg).connect(out);
+      h.start(when); h.stop(when + 0.08);
+      return;
+    }
+
+    const pick = (l, b, i) => (lead ? l : impact ? i : b); // freq per role
+
+    if (kind === 'beep') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = pick(660, 880, 1175);
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.exponentialRampToValueAtTime(0.5, when + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.07);
+      osc.connect(gain).connect(out);
+      osc.start(when); osc.stop(when + 0.09);
+
+    } else if (kind === 'click') {
+      // Metronome click: filtered noise snap + high blip
+      const src = ctx.createBufferSource();
+      src.buffer = getNoiseBuf(ctx);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 3000;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.7, when);
+      ng.gain.exponentialRampToValueAtTime(0.0001, when + 0.025);
+      src.connect(hp).connect(ng).connect(out);
+      src.start(when); src.stop(when + 0.03);
+      const osc = ctx.createOscillator();
+      const og = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = pick(1500, 2000, 2600);
+      og.gain.setValueAtTime(0.25, when);
+      og.gain.exponentialRampToValueAtTime(0.0001, when + 0.02);
+      osc.connect(og).connect(out);
+      osc.start(when); osc.stop(when + 0.03);
+
+    } else if (kind === 'marimba') {
+      // Mellow bar: fundamental + 4th-harmonic ping, quick decay
+      const f = pick(330, 440, 587);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.exponentialRampToValueAtTime(0.7, when + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.18);
+      osc.connect(gain).connect(out);
+      osc.start(when); osc.stop(when + 0.2);
+      const h = ctx.createOscillator();
+      const hg = ctx.createGain();
+      h.type = 'sine';
+      h.frequency.value = f * 4;
+      hg.gain.setValueAtTime(0.18, when);
+      hg.gain.exponentialRampToValueAtTime(0.0001, when + 0.04);
+      h.connect(hg).connect(out);
+      h.start(when); h.stop(when + 0.06);
+
+    } else if (kind === 'bell') {
+      // Small bell: fundamental + inharmonic partial, longer ring
+      const f = pick(587, 784, 1047);
+      [[1, 0.5, 0.28], [2.76, 0.2, 0.14]].forEach(([mult, amp, dur]) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = f * mult;
+        gain.gain.setValueAtTime(0.0001, when);
+        gain.gain.exponentialRampToValueAtTime(amp, when + 0.003);
+        gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+        osc.connect(gain).connect(out);
+        osc.start(when); osc.stop(when + dur + 0.02);
+      });
+
+    } else {
+      // Woodblock: short pitched click — triangle burst through a resonant bandpass
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const bp = ctx.createBiquadFilter();
+      const freq = pick(750, 1000, 1400);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, when);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.55, when + 0.025);
+      bp.type = 'bandpass';
+      bp.frequency.value = freq;
+      bp.Q.value = 5;
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.exponentialRampToValueAtTime(0.9, when + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.055);
+      osc.connect(bp).connect(gain).connect(out);
+      osc.start(when); osc.stop(when + 0.08);
+    }
+  }
+
+  // ---------- scheduler ----------
+  // Web Audio lookahead scheduling: audio fires sample-accurately at `when`;
+  // matching visuals are queued and flushed by rAF at the right wall time.
+  const LOOKAHEAD_MS = 25;
+  const SCHEDULE_AHEAD = 0.12; // seconds
+
+  let timerId = null;
+  let nextSwingStart = 0;
+  let visualQueue = [];
+  let rafId = null;
+
+  function swingBeats() {
+    const { back, down } = tempoSecs();
+    const beats = [{ off: 0, label: 'Takeaway', impact: false, dot: 0 }];
+    if (state.tones === 3) beats.push({ off: back, label: 'Top', impact: false, dot: 1 });
+    beats.push({ off: back + down, label: 'Impact', impact: true, dot: state.tones - 1 });
+    return beats;
+  }
+
+  function scheduler() {
+    const ctx = audioCtx;
+    while (nextSwingStart < ctx.currentTime + SCHEDULE_AHEAD + 0.001) {
+      const { back, down } = tempoSecs();
+      // Lead-in count: soft beats spaced one backswing-length apart,
+      // so the count itself sets the rhythm before the takeaway tone.
+      const leadOffset = state.leadIn * back;
+      for (let i = 0; i < state.leadIn; i++) {
+        const t = nextSwingStart + i * back;
+        playTone(state.sound, t, 'lead');
+        visualQueue.push({ time: t, label: String(i + 1), lead: true });
+      }
+      for (const b of swingBeats()) {
+        const t = nextSwingStart + leadOffset + b.off;
+        playTone(state.sound, t, b.impact ? 'impact' : 'beat');
+        visualQueue.push({ time: t, label: b.label, dot: b.dot });
+      }
+      // reset visuals shortly after impact, during the rest
+      visualQueue.push({ time: nextSwingStart + leadOffset + back + down + 0.9, label: 'Set up…', dot: -1 });
+      nextSwingStart += leadOffset + back + down + state.rest;
+    }
+  }
+
+  function drawLoop() {
+    if (!state.running) return;
+    const now = audioCtx.currentTime;
+    while (visualQueue.length && visualQueue[0].time <= now + 0.005) {
+      const v = visualQueue.shift();
+      phaseEl.textContent = v.label;
+      const dots = dotsEl.children;
+      if (v.lead) {
+        [...dots].forEach(d => d.classList.remove('hit'));
+        phaseEl.classList.remove('flash');
+        pulseEl.classList.add('soft');
+        pulseEl.classList.remove('fire');
+        void pulseEl.offsetWidth; // restart animation
+        pulseEl.classList.add('fire');
+      } else if (v.dot === -1) {
+        [...dots].forEach(d => d.classList.remove('hit'));
+        phaseEl.classList.remove('flash');
+      } else {
+        if (v.dot === 0) [...dots].forEach(d => d.classList.remove('hit'));
+        if (dots[v.dot]) dots[v.dot].classList.add('hit');
+        phaseEl.classList.add('flash');
+        pulseEl.classList.remove('soft');
+        pulseEl.classList.remove('fire');
+        void pulseEl.offsetWidth; // restart animation
+        pulseEl.classList.add('fire');
+      }
+    }
+    rafId = requestAnimationFrame(drawLoop);
+  }
+
+  function start() {
+    ensureCtx();
+    state.running = true;
+    startBtn.textContent = 'Stop';
+    startBtn.classList.add('running');
+    ringWrap.classList.add('live');
+    phaseEl.textContent = 'Set up…';
+    visualQueue = [];
+    nextSwingStart = audioCtx.currentTime + 1.2; // settle time before first cue
+    timerId = setInterval(scheduler, LOOKAHEAD_MS);
+    scheduler();
+    rafId = requestAnimationFrame(drawLoop);
+  }
+
+  function stop() {
+    state.running = false;
+    startBtn.textContent = 'Start';
+    startBtn.classList.remove('running');
+    ringWrap.classList.remove('live');
+    phaseEl.textContent = 'Ready';
+    phaseEl.classList.remove('flash');
+    [...dotsEl.children].forEach(d => d.classList.remove('hit'));
+    clearInterval(timerId);
+    timerId = null;
+    cancelAnimationFrame(rafId);
+    visualQueue = [];
+  }
+
+  function restart() { stop(); start(); }
+
+  startBtn.addEventListener('click', () => (state.running ? stop() : start()));
+
+  // Stop cleanly if the tab is backgrounded (mobile browsers throttle timers)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state.running) stop();
+  });
+})();
+</script>
+</body>
+</html>
